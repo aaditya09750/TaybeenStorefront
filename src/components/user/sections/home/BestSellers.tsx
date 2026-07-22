@@ -23,6 +23,7 @@ export const BestSellers: React.FC = () => {
       try {
         const response = await apiClient.get("/products", {
           params: {
+            type: "catalog",
             sortBy: "totalSold",
             sortOrder: "asc",
             limit: 4,
@@ -49,7 +50,6 @@ export const BestSellers: React.FC = () => {
             badgeColor: p.badgeColor || undefined,
           }));
 
-          // Show the top 4 products
           setProductsList(mappedProducts.slice(0, 4));
         }
       } catch (error) {
@@ -66,6 +66,10 @@ export const BestSellers: React.FC = () => {
     setSelectedProduct(product);
     setIsModalOpen(true);
   };
+
+  if (productsList.length === 0) {
+    return null;
+  }
 
   return (
     <Section bg="cream">

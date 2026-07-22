@@ -33,6 +33,7 @@ import {
   CheckoutReview,
   CheckoutOrderSummary,
   CouponCard,
+  LocationRestrictionModal,
 } from "@/components/user/checkout";
 import {
   validateFirstName,
@@ -43,6 +44,7 @@ import {
   validateStateProvince,
   validatePostalCode,
   validatePhone,
+  isDelhiNCR,
 } from "@/lib/utils/validation";
 
 import { useCustomization } from "@/context/CustomizationContext";
@@ -63,6 +65,9 @@ export const CheckoutPage: React.FC = () => {
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [saveErrorMsg, setSaveErrorMsg] = useState<string | null>(null);
+
+  const [isLocationRestrictionOpen, setIsLocationRestrictionOpen] = useState(false);
+  const [userCityLocation, setUserCityLocation] = useState("");
 
   const [shippingForm, setShippingForm] = useState<CheckoutAddressForm>({
     firstName: "",
@@ -116,7 +121,6 @@ export const CheckoutPage: React.FC = () => {
           }
         }
 
-        // Helper to check address validity
         const checkAddressValid = (addr: CheckoutAddressForm) => {
           return (
             !validateFirstName(addr.firstName) &&
@@ -144,7 +148,6 @@ export const CheckoutPage: React.FC = () => {
           return;
         }
 
-        // If no drafts, try to load from backend API first
         try {
           const res = await apiClient.get("/customers/me");
           const cust = res.data?.data || res.data;
@@ -187,14 +190,12 @@ export const CheckoutPage: React.FC = () => {
               phone: cust.billingAddress?.phone || cust.phone || "",
             };
 
-            // Align shipping and billing if only one was returned in DB
             if (cust.billingAddress && !cust.shippingAddress) {
               shippingAddr = { ...billingAddr };
             } else if (cust.shippingAddress && !cust.billingAddress) {
               billingAddr = { ...shippingAddr };
             }
 
-            // Sync with local storage if from DB
             if (cust.billingAddress) {
               localStorage.setItem("taybeen_billing", JSON.stringify(billingAddr));
             }
@@ -218,7 +219,6 @@ export const CheckoutPage: React.FC = () => {
           );
         }
 
-        // Fallback to local storage if API fails or isn't logged in
         const storedProfileStr = localStorage.getItem("taybeen_profile");
         const storedBillingStr = localStorage.getItem("taybeen_billing");
 
@@ -615,6 +615,14 @@ export const CheckoutPage: React.FC = () => {
   const handleProceedAction = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
+    if (!isDelhiNCR(shippingForm)) {
+      const cityLoc =
+        shippingForm.city?.trim() || shippingForm.stateProvince?.trim() || "your location";
+      setUserCityLocation(cityLoc);
+      setIsLocationRestrictionOpen(true);
+      return;
+    }
+
     if (step === "form") {
       if (validateForm()) {
         setStep("review");
@@ -853,6 +861,11 @@ export const CheckoutPage: React.FC = () => {
       </div>
 
       <Footer />
+      <LocationRestrictionModal
+        isOpen={isLocationRestrictionOpen}
+        onClose={() => setIsLocationRestrictionOpen(false)}
+        locationName={userCityLocation}
+      />
     </div>
   );
 };
